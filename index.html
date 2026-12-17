@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulator confusion matrix</title>
-<meta name="description" content="Media pembelajaran interaktif tentang evaluasi model prediktif: confusion matrix, akurasi, presisi, dan recall. Mahasiswa menggeser ambang keputusan model predictive maintenance motor pompa kapal dan melihat matriks serta metrik berubah langsung, lalu menyelesaikan tiga misi dan kuis singkat yang hasilnya dikirim ke Google Sheets dosen. Tampilan putih-hitam bergaya gambar teknik dengan garis ambang kuning.">
+<meta name="description" content="Media pembelajaran interaktif tentang evaluasi model prediktif: confusion matrix, akurasi, presisi, dan recall. Mahasiswa menggeser ambang keputusan model predictive maintenance motor pompa kapal dan melihat matriks serta metrik berubah langsung, lalu menyelesaikan tiga misi dan kuis singkat yang hasilnya disimpan untuk dosen. Tampilan putih-hitam bergaya gambar teknik dengan garis ambang kuning.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -178,7 +178,7 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
     <span id="stat" aria-live="polite">Jawab keempat soal dan isi identitas untuk mengirim.</span>
    </div>
    <textarea id="copybox" readonly aria-label="Teks hasil untuk disalin"></textarea>
-   <small>Nama, NRP, kelas, jawaban kuis, dan misi yang tercapai dikirim ke spreadsheet dosen. Mengirim ulang dengan NRP yang sama akan mengganti hasil sebelumnya.</small>
+   <small>Nama, NRP, kelas, jawaban kuis, dan misi yang tercapai disimpan untuk dosen. Bila mengirim lebih dari sekali, dosen memakai kiriman terakhir.</small>
   </form>
  </div>
 </section>
@@ -214,12 +214,12 @@ footer li{margin-bottom:6px}
 </footer>
 
 <script>
-// ====== PENGATURAN DOSEN ======
-// Tempel URL Web App Google Apps Script (berakhiran /exec) di antara tanda kutip:
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwqsC0Yi4bIvUtpsM2ZHHLGjU2gCvd7ksIbcAdf3vRh5NTCpphDH-RtDyQX-Utb2NBM6w/exec';
-// ==============================
+// ====== PENYIMPANAN HASIL (Supabase) ======
+const SB_URL = 'https://cyofinioisefpofkbkwk.supabase.co';
+const SB_KEY = 'sb_publishable_uBkl29u5VTWU5gT-7utU-w_A9W3zVFl'; // kunci publik: hanya boleh MENAMBAH hasil, tidak bisa membaca
+// ===========================================
 {
-const URL_OK=/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(WEB_APP_URL);
+const URL_OK=!!(SB_URL&&SB_KEY);
 const RUSAK=[.97,.93,.88,.84,.79,.72,.66,.61,.55,.46,.38,.27];
 const NORMAL=[.81,.68,.58,.52,.44,.41,.36,.33,.31,.29,.26,.24,.22,.20,.18,.16,.15,.13,.12,.10,.09,.08,.07,.06,.05,.04,.03,.02];
 const M=[...RUSAK.map((p,i)=>({id:'MP-'+String(i*3+1).padStart(2,'0'),p,a:1})),...NORMAL.map((p,i)=>({id:'MP-'+String(i+40).padStart(2,'0'),p,a:0}))];
@@ -319,22 +319,22 @@ function nilaiUI(){const sel=$('hasil');const n=Q.filter((_,i)=>answers[i]!==und
  const nilai=Math.round(sk/Q.length*100);
  const pred=nilai>=75?'Sangat baik: konsep presisi dan recall sudah dikuasai.':nilai>=50?'Cukup: ulangi misi dan baca penjelasan soal yang salah.':'Perlu belajar lagi: ulangi ketiga misi, lalu baca ringkasan rumus di bawah.';
  sel.className='hasil';sel.innerHTML=`<div class="n">${nilai}<small> /100</small></div><div><b>${sk} dari ${Q.length} soal benar</b> · misi tercapai ${done.size} dari 3<ul>${Q.map((x,i)=>`<li class="${answers[i]===x.a?'y':'x'}">Soal ${i+1} ${answers[i]===x.a?'✓ benar':'✗ salah'}</li>`).join('')}</ul><div class="ket">${pred}</div></div>`}
-function refreshSend(){nilaiUI();send.disabled=!ready();if(!sent){if(!Q.every((_,i)=>answers[i]!==undefined))setStat('Jawab keempat soal dan isi identitas untuk mengirim.');else if(!ready())setStat('Lengkapi nama, NRP, dan kelas.');else setStat(URL_OK?'Siap dikirim.':'Pengiriman belum diatur dosen. Gunakan Salin hasil.')}}
+function refreshSend(){nilaiUI();send.disabled=!ready();if(!sent){if(!Q.every((_,i)=>answers[i]!==undefined))setStat('Jawab keempat soal dan isi identitas untuk mengirim.');else if(!ready())setStat('Lengkapi nama, NRP, dan kelas.');else setStat('Siap dikirim.')}}
 function hasil(){const benar=Q.map((x,i)=>answers[i]===x.a);const sk=benar.filter(Boolean).length;return{nama:nm.value.trim(),nrp:nrp.value.trim(),kelas:kls.value,skor:sk,nilai:Math.round(sk/Q.length*100),jawaban:Q.map((_,i)=>answers[i]??-1),benar,misi:[...done].sort(),waktu:Date.now()}}
 function teks(h){return`Simulator confusion matrix | ${h.nama} | NRP ${h.nrp} | ${h.kelas} | Nilai ${h.nilai} (benar ${h.skor}/4) | `+h.jawaban.map((j,i)=>`S${i+1}:${j<0?'-':HURUF[j]}${h.benar[i]?'✓':'✗'}`).join(' ')+` | Misi: ${h.misi.length?h.misi.map(m=>m+1).join(','):'-'}`}
 [nm,nrp,kls].forEach(e=>e.addEventListener('input',()=>{sent=null;refreshSend();snap()}));
-function kirimJSONP(data){return new Promise((res,rej)=>{
- const cb='terima_'+Date.now()+Math.floor(Math.random()*1e4);const sc=document.createElement('script');
- const selesai=()=>{clearTimeout(tm);delete window[cb];sc.remove()};
- const tm=setTimeout(()=>{selesai();rej(new Error('server tidak menjawab; pastikan Web App diatur "Who has access: Anyone"'))},20000);
- window[cb]=j=>{selesai();j&&j.ok?res(j):rej(new Error((j&&j.error)||'ditolak server'))};
- sc.onerror=()=>{selesai();rej(new Error('tidak dapat menghubungi server; periksa internet dan URL Web App'))};
- sc.src=WEB_APP_URL+'?callback='+cb+'&data='+encodeURIComponent(JSON.stringify(data));document.head.appendChild(sc)})}
+async function kirimSB(h){
+ const r=await fetch(SB_URL+'/rest/v1/hasil_kuis',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+  body:JSON.stringify({nama:h.nama,nrp:h.nrp.replace(/\s/g,''),kelas:h.kelas,jawaban:h.jawaban,misi:h.misi})});
+ if(r.ok)return;
+ let m='';try{m=(await r.json()).message||''}catch{}
+ if(/nrp/.test(m))throw new Error('NRP harus berupa angka (6–20 digit)');
+ if(/nama/.test(m))throw new Error('nama belum diisi dengan benar');
+ throw new Error('server menolak ('+r.status+')')}
 $('kirim').addEventListener('submit',async e=>{e.preventDefault();if(!ready())return;
- if(!URL_OK){setStat('Pengiriman belum diatur dosen. Klik Salin hasil dan kirim teksnya ke dosen.');return}
  send.disabled=true;setStat('Mengirim…');const h=hasil();
- try{await kirimJSONP(h);sent=h.waktu;setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Terima kasih.',true)}
- catch(err){setStat('Gagal mengirim: '+err.message+'. Klik Salin hasil dan kirim teksnya ke dosen.');send.disabled=false}});
+ try{await kirimSB(h);sent=h.waktu;setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Terima kasih.',true)}
+ catch(err){setStat('Gagal mengirim: '+(err instanceof TypeError?'tidak dapat menghubungi server, periksa internet':err.message)+'. Klik Salin hasil dan kirim teksnya ke dosen.');send.disabled=false}});
 $('copy').addEventListener('click',async()=>{const t=teks(hasil());const box=$('copybox');
  try{await navigator.clipboard.writeText(t);setStat('Hasil disalin. Tempelkan ke tempat yang diminta dosen.',true)}
  catch{box.style.display='block';box.value=t;box.select();setStat('Salin teks di bawah ini secara manual.')}});
