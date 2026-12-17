@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator confusion matrix</title>
+<meta name="description" content="Media pembelajaran interaktif tentang evaluasi model prediktif: confusion matrix, akurasi, presisi, dan recall. Mahasiswa menggeser ambang keputusan model predictive maintenance motor pompa kapal dan melihat matriks serta metrik berubah langsung, lalu menyelesaikan tiga misi dan kuis singkat yang hasilnya dikirim ke Google Sheets dosen. Tampilan putih-hitam bergaya gambar teknik dengan garis ambang kuning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecece8);--mut:light-dark(#5d5d58,#a3a39d);--con:light-dark(#d8d8d4,#33332f);--con2:light-dark(#ececE9,#242422);--yel:#ffe600;--red:light-dark(#c8102e,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:500;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:10px}
+p{max-width:68ch}
+button{font:inherit;min-height:44px;border-radius:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:#cfcfc8}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--con)}
+header .in{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,4.6vw,52px);max-width:16ch}
+header .meta{color:var(--mut);font-size:15px;max-width:42ch}
+</style>
+<header class="band">
+ <div class="in">
+  <h1>Seberapa bagus model memprediksi motor yang akan rusak?</h1>
+  <p class="meta">Komputer &amp; Big Data (EE38110) · Evaluasi model prediktif (KAD6)<br>Media pembelajaran interaktif · Pertemuan 11–12</p>
+ </div>
+</header>
+
+<style>
+#sim .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){#sim .in{grid-template-columns:minmax(0,1fr)}}
+.case{color:var(--mut);margin:0 0 14px}
+.case b{color:var(--ink);font-weight:500}
+#strip{width:100%;height:330px;display:block;background:var(--con2)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+.ctl label{font-weight:500}
+#thr{flex:1 1 220px;accent-color:#111;height:44px}
+#thrv{font-size:34px;font-weight:300;min-width:3.2ch;font-variant-numeric:tabular-nums}
+.pre{display:flex;gap:6px;flex-wrap:wrap}
+.pre button{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 14px}
+.pre button:hover{background:var(--con)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.mx{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:2px;font-size:14px}
+.mx .h{color:var(--mut);padding:6px 8px;align-self:end}
+.mx .r{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;color:var(--mut);padding:4px}
+.mx .c{padding:12px 12px 14px;background:var(--con2)}
+.mx .c b{display:block;font-size:clamp(34px,4vw,48px);font-weight:300;line-height:1}
+.mx .c span{display:block;margin-top:6px;line-height:1.3}
+.mx .c small{color:var(--mut);font-size:13px}
+.mx .ok{background:var(--con)}
+.mx .bad b{color:var(--red)}
+.ax{color:var(--mut);font-size:13px;margin:0 0 6px}
+</style>
+<section id="sim" class="band">
+ <div class="in">
+  <div>
+   <p class="case"><b>Kasus:</b> model <i>predictive maintenance</i> memberi setiap motor pompa di kamar mesin sebuah peluang rusak minggu depan (0–1). Motor dengan peluang <b>≥ ambang</b> diberi alarm untuk diperiksa. Satu titik = satu motor; 40 motor, 12 di antaranya benar-benar rusak.</p>
+   <svg id="strip" role="img" aria-label="Sebaran peluang rusak 40 motor dan garis ambang"></svg>
+   <div class="ctl">
+    <label for="thr">Ambang</label>
+    <input id="thr" type="range" min="0" max="1" step="0.01" value="0.50">
+    <output id="thrv" for="thr">0,50</output>
+    <div class="pre" id="pre"></div>
+   </div>
+   <p class="note">Data 40 motor adalah contoh rekaan untuk latihan. Ketuk titik untuk melihat nomor motor dan peluangnya.</p>
+  </div>
+  <div>
+   <p class="ax">Confusion matrix · baris = kenyataan, kolom = prediksi model</p>
+   <div class="mx" id="mx"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+#met{background:#111;color:#f2f2ee}
+#met .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+@media(max-width:760px){#met .in{grid-template-columns:minmax(0,1fr)}}
+.m{padding:clamp(16px,2.4vw,28px);background:#1d1d1b}
+.m h3{font-size:18px;color:#cfcfc8}
+.m .v{font-size:clamp(48px,6vw,72px);font-weight:300;line-height:1;margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.m .f{font-size:15px;color:#cfcfc8}
+.m .f b{color:#fff;font-weight:500}
+.m .q{font-size:15px;margin-top:10px;color:#f2f2ee}
+.m.hi .v{color:var(--yel)}
+</style>
+<section id="met" class="band" aria-live="polite">
+ <div class="in" id="mets"></div>
+</section>
+
+<style>
+#mis .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:860px){#mis .grid{grid-template-columns:minmax(0,1fr)}}
+.ms{border:1px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:8px}
+.ms h3{font-size:20px}
+.ms .st{font-weight:500;padding:6px 10px;align-self:start;background:var(--con)}
+.ms.done .st{background:var(--yel);color:#111}
+.ms .ex{display:none;color:var(--mut);font-size:15px}
+.ms.done .ex{display:block}
+.ms button{margin-top:auto;background:var(--ink);color:var(--bg);border:0;padding:0 14px;align-self:start}
+</style>
+<section id="mis" class="band">
+ <div class="in">
+  <h2>Tiga misi: geser ambang sampai misi tercapai</h2>
+  <p>Setiap misi mewakili keputusan nyata seorang kepala kamar mesin. Bacalah penjelasan yang muncul setelah misi tercapai.</p>
+  <div class="grid" id="missions"></div>
+ </div>
+</section>
+
+<style>
+#quiz{border-top:1px solid var(--con)}
+.qz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;margin-top:18px}
+@media(max-width:860px){.qz{grid-template-columns:minmax(0,1fr)}}
+.qi h3{font-size:19px;line-height:1.3;margin-bottom:10px}
+.qi .ops{display:grid;gap:6px}
+.qi button{text-align:left;background:var(--con2);color:var(--ink);border:1px solid transparent;padding:10px 14px}
+.qi button:hover{border-color:var(--ink)}
+.qi button.y{background:var(--yel);color:#111}
+.qi button.n{border-color:var(--red);color:var(--red)}
+.qi .fb{font-size:15px;color:var(--mut);margin-top:8px;min-height:1.5em}
+#score{font-size:clamp(28px,3.4vw,40px);font-weight:300}
+.kirim{margin-top:32px;border:1px solid var(--ink);padding:clamp(16px,2.4vw,28px);display:grid;gap:12px}
+.kirim h3{font-size:22px}
+.kirim .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.kirim .row{grid-template-columns:minmax(0,1fr)}}
+.kirim label{display:grid;gap:4px;font-weight:500;font-size:15px}
+.kirim input,.kirim select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+.kirim .act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#send{background:var(--yel);color:#111;border:1px solid #111;padding:0 18px;font-weight:500}
+#send:disabled{background:var(--con);color:var(--mut);border-color:var(--con);cursor:not-allowed}
+#copy{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 18px}
+#stat{font-size:15px;color:var(--mut)}
+#stat.ok{color:var(--ink);font-weight:500}
+.kirim small{color:var(--mut);font-size:13px}
+.hasil{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center;background:var(--con2);padding:16px 18px}
+@media(max-width:560px){.hasil{grid-template-columns:minmax(0,1fr)}}
+.hasil .n{font-size:clamp(56px,8vw,84px);font-weight:300;line-height:1}
+.hasil .n small{font-size:20px;color:var(--mut)}
+.hasil ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hasil li{padding:4px 10px;background:var(--bg);border:1px solid var(--con);font-size:14px}
+.hasil li.y{border-color:var(--ink)}.hasil li.x{border-color:var(--red);color:var(--red)}
+.hasil .ket{font-size:15px;color:var(--mut);margin-top:6px}
+.hasil.wait .n{color:var(--mut)}
+#copybox{display:none;width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;padding:8px}
+</style>
+<section id="quiz" class="band">
+ <div class="in">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px">
+   <h2>Uji pemahaman</h2>
+   <div id="score">0 / 4 benar</div>
+  </div>
+  <div class="qz" id="qz"></div>
+  <form class="kirim" id="kirim" autocomplete="off">
+   <h3>Nilai Anda</h3>
+   <div class="hasil wait" id="hasil" aria-live="polite"></div>
+   <h3 style="margin-top:8px">Kirim hasil ke dosen</h3>
+   <div class="row">
+    <label for="nm">Nama lengkap<input id="nm" name="nama" required></label>
+    <label for="nrp">NRP<input id="nrp" name="nrp" inputmode="numeric" required></label>
+    <label for="kls">Kelas<select id="kls" name="kelas" required><option value="">Pilih kelas</option><option>PE IIIA</option><option>PE IIIB</option><option>PE IIIC</option></select></label>
+   </div>
+   <div class="act">
+    <button id="send" type="submit" disabled>Kirim hasil</button>
+    <button id="copy" type="button">Salin hasil</button>
+    <span id="stat" aria-live="polite">Jawab keempat soal dan isi identitas untuk mengirim.</span>
+   </div>
+   <textarea id="copybox" readonly aria-label="Teks hasil untuk disalin"></textarea>
+   <small>Nama, NRP, kelas, jawaban kuis, dan misi yang tercapai dikirim ke spreadsheet dosen. Mengirim ulang dengan NRP yang sama akan mengganti hasil sebelumnya.</small>
+  </form>
+ </div>
+</section>
+
+<style>
+footer{background:var(--con2)}
+footer .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px}
+@media(max-width:760px){footer .in{grid-template-columns:minmax(0,1fr)}}
+footer h3{font-size:20px;margin-bottom:8px}
+footer ol,footer ul{margin:0;padding-left:20px}
+footer li{margin-bottom:6px}
+</style>
+<footer class="band">
+ <div class="in">
+  <div>
+   <h3>Untuk dosen: alur pemakaian di kelas (±25 menit)</h3>
+   <ol>
+    <li>Tampilkan halaman di proyektor pada ambang 0,50. Minta mahasiswa menebak arti tiap kotak matriks sebelum dijelaskan.</li>
+    <li>Mahasiswa (berpasangan) membuka halaman di laptop/HP dan menyelesaikan tiga misi. Minta mereka mencatat ambang, TP, FP, FN, TN, dan ketiga metrik untuk setiap misi.</li>
+    <li>Diskusikan: ambang mana yang dipilih untuk kapal Anda, dan mengapa? Tutup dengan kuis.</li>
+   </ol>
+  </div>
+  <div>
+   <h3>Ringkasan rumus</h3>
+   <ul>
+    <li><b>Akurasi</b> = (TP + TN) ÷ semua motor: seberapa sering model benar.</li>
+    <li><b>Presisi</b> = TP ÷ (TP + FP): dari semua alarm, berapa yang benar-benar rusak.</li>
+    <li><b>Recall</b> = TP ÷ (TP + FN): dari semua motor rusak, berapa yang tertangkap alarm.</li>
+    <li>Menaikkan ambang biasanya menaikkan presisi dan menurunkan recall, begitu pula sebaliknya.</li>
+   </ul>
+  </div>
+ </div>
+</footer>
+
+<script>
+// ====== PENGATURAN DOSEN ======
+// Tempel URL Web App Google Apps Script (berakhiran /exec) di antara tanda kutip:
+const WEB_APP_URL = 'https://script.google.com/a/macros/ppns.ac.id/s/AKfycbwAqb1W76AwmqbMfkngXFmtqoLX6HMu-1MqH_8yZUyhJJC7Op5cEltVS_1uUJQpQqYH/exec';
+// ==============================
+{
+const URL_OK=/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(WEB_APP_URL);
+const RUSAK=[.97,.93,.88,.84,.79,.72,.66,.61,.55,.46,.38,.27];
+const NORMAL=[.81,.68,.58,.52,.44,.41,.36,.33,.31,.29,.26,.24,.22,.20,.18,.16,.15,.13,.12,.10,.09,.08,.07,.06,.05,.04,.03,.02];
+const M=[...RUSAK.map((p,i)=>({id:'MP-'+String(i*3+1).padStart(2,'0'),p,a:1})),...NORMAL.map((p,i)=>({id:'MP-'+String(i+40).padStart(2,'0'),p,a:0}))];
+const N=M.length;
+const fmt=(x,d=2)=>x.toFixed(d).replace('.',',');
+const pct=x=>isFinite(x)?fmt(x*100,1)+'%':'–';
+const $=id=>document.getElementById(id);
+const thr=$('thr'),svg=$('strip');
+let t=0.5;
+const done=new Set(),answers={};
+
+function counts(t){let tp=0,fp=0,fn=0,tn=0;for(const m of M){const y=m.p>=t;if(m.a&&y)tp++;else if(m.a)fn++;else if(y)fp++;else tn++}
+ return{tp,fp,fn,tn,acc:(tp+tn)/N,pre:tp+fp?tp/(tp+fp):NaN,rec:tp/(tp+fn)}}
+
+let sel=null;
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight,pl=16,pr=16,x=p=>pl+p*(W-pl-pr);
+ const rows={1:100,0:178},ink=getComputedStyle(document.body).color;
+ // tumpuk titik yang berdekatan
+ const placed=[];const pos=M.map(m=>{let k=0;const px=x(m.p);while(placed.some(q=>q.a===m.a&&q.k===k&&Math.abs(q.x-px)<13))k++;placed.push({x:px,k,a:m.a});return{x:px,k}});
+ let s=`<rect x="${x(t)}" y="0" width="${Math.max(0,W-pr-x(t))+pr}" height="${H}" fill="var(--yel)" opacity=".28"/>`;
+ s+=`<text x="${pl}" y="22" font-size="13" fill="var(--mut)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">Tanpa alarm</text>`;
+ s+=`<text x="${W-pr}" y="22" font-size="13" fill="var(--ink)" text-anchor="end">Alarm → diperiksa</text>`;
+ s+=`<text x="${pl}" y="${rows[1]-34}" font-size="14" font-weight="500" fill="var(--ink)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">Benar-benar rusak (12)</text>`;
+ s+=`<text x="${pl}" y="${rows[0]-34}" font-size="14" font-weight="500" fill="var(--ink)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">Benar-benar normal (28)</text>`;
+ for(const r of [rows[1],rows[0]])s+=`<line x1="${pl}" x2="${W-pr}" y1="${r}" y2="${r}" stroke="var(--con)" />`;
+ for(let v=0;v<=10;v+=2){const xx=x(v/10);s+=`<text x="${xx}" y="${H-10}" font-size="13" fill="var(--mut)" text-anchor="${v==0?'start':v==10?'end':'middle'}">${fmt(v/10,1)}</text>`}
+ s+=`<text x="${pl}" y="${H-30}" font-size="13" fill="var(--mut)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">peluang rusak menurut model →</text>`;
+ M.forEach((m,i)=>{const P=pos[i];const y=rows[m.a]+(m.a?-1:1)*P.k*14;const y2=m.p>=t;
+  const wrong=(m.a&&!y2)||(!m.a&&y2);
+  s+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${P.x}" cy="${y}" r="${sel===i?9:6.5}" fill="${m.a?'var(--ink)':'var(--bg)'}" stroke="${wrong?'var(--red)':'var(--ink)'}" stroke-width="${wrong?3:1.6}"><title>${m.id}: peluang ${fmt(m.p)} · ${m.a?'rusak':'normal'}</title></circle></g>`});
+ s+=`<line x1="${x(t)}" x2="${x(t)}" y1="30" y2="${H-24}" stroke="var(--ink)" stroke-width="3"/><rect x="${Math.min(Math.max(x(t)-30,2),W-62)}" y="30" width="60" height="20" fill="var(--yel)" stroke="#111"/><text x="${Math.min(Math.max(x(t),32),W-32)}" y="45" font-size="13" font-weight="700" fill="#111" text-anchor="middle">${fmt(t)}</text>`;
+ if(sel!==null){const m=M[sel],P=pos[sel],y=rows[m.a]+(m.a?-1:1)*P.k*14;const tx=Math.min(Math.max(P.x,90),W-90);
+  s+=`<rect x="${tx-86}" y="${y+(m.a?-48:16)}" width="172" height="30" fill="var(--bg)" stroke="var(--ink)"/><text x="${tx}" y="${y+(m.a?-28:36)}" font-size="13" text-anchor="middle" fill="var(--ink)">${m.id} · ${fmt(m.p)} · ${m.a?'rusak':'normal'}</text>`}
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+svg.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');sel=g?(+g.dataset.i===sel?null:+g.dataset.i):null;draw()});
+
+function matrix(c){
+ $('mx').innerHTML=`<div></div><div class="h">Prediksi: rusak (alarm)</div><div class="h">Prediksi: normal</div>
+ <div class="r">Kenyataan: rusak</div>
+ <div class="c ok"><b>${c.tp}</b><span>Rusak dan dialarmkan</span><small>True Positive (TP)</small></div>
+ <div class="c bad"><b>${c.fn}</b><span>Rusak tetapi lolos</span><small>False Negative (FN): motor bisa mati di laut</small></div>
+ <div class="r">Kenyataan: normal</div>
+ <div class="c bad"><b>${c.fp}</b><span>Normal tetapi dialarmkan</span><small>False Positive (FP): pemeriksaan sia-sia</small></div>
+ <div class="c ok"><b>${c.tn}</b><span>Normal dan tidak dialarmkan</span><small>True Negative (TN)</small></div>`;
+}
+function metrics(c){
+ const L=[
+  ['Akurasi',c.acc,`(TP + TN) ÷ semua = (<b>${c.tp}</b> + <b>${c.tn}</b>) ÷ ${N}`,`Model benar pada ${c.tp+c.tn} dari ${N} motor.`],
+  ['Presisi',c.pre,`TP ÷ (TP + FP) = <b>${c.tp}</b> ÷ (${c.tp} + <b>${c.fp}</b>)`,c.tp+c.fp?`Dari ${c.tp+c.fp} alarm, ${c.tp} benar-benar rusak.`:'Tidak ada alarm sama sekali, presisi tidak terdefinisi.'],
+  ['Recall',c.rec,`TP ÷ (TP + FN) = <b>${c.tp}</b> ÷ (${c.tp} + <b>${c.fn}</b>)`,`${c.tp} dari 12 motor rusak tertangkap; ${c.fn} lolos.`]];
+ $('mets').innerHTML=L.map(([h,v,f,q],i)=>`<div class="m${i==2?' hi':''}"><h3>${h}</h3><div class="v">${pct(v)}</div><div class="f">${f}</div><div class="q">${q}</div></div>`).join('');
+}
+const MIS=[
+ {h:'Jangan ada motor rusak yang lolos',d:'Kapal akan berlayar 3 minggu tanpa pelabuhan. Atur ambang supaya recall 100%.',ok:c=>c.rec===1,
+  ex:c=>`Tercapai pada ambang ${fmt(t)}. Harganya: ${c.fp} alarm palsu, presisi turun menjadi ${pct(c.pre)}. Untuk pelayaran panjang, pemeriksaan sia-sia lebih murah daripada motor mati di laut.`,go:.25},
+ {h:'Setiap alarm harus benar',d:'Teknisi sedikit dan sibuk. Atur ambang supaya presisi 100% (tidak ada alarm palsu) tetapi masih ada alarm.',ok:c=>c.fp===0&&c.tp>0,
+  ex:c=>`Tercapai pada ambang ${fmt(t)}. Semua ${c.tp} alarm benar, tetapi ${c.fn} motor rusak lolos (recall ${pct(c.rec)}). Presisi tinggi sering dibayar dengan recall rendah.`,go:.85},
+ {h:'Jebakan akurasi',d:'Buat model “malas” yang tidak pernah memberi alarm (geser ambang ke 1,00). Lihat akurasinya.',ok:c=>c.tp+c.fp===0,
+  ex:c=>`Akurasi masih ${pct(c.acc)} padahal tidak ada satu pun motor rusak yang tertangkap (recall 0%). Karena motor normal jauh lebih banyak, akurasi saja bisa menyesatkan.`,go:1}];
+function missions(c){
+ MIS.forEach((m,i)=>{if(m.ok(c)&&!done.has(i)){done.add(i);m.ex0=m.ex(c)}});
+ $('missions').innerHTML=MIS.map((m,i)=>`<div class="ms${done.has(i)?' done':''}"><h3>${m.h}</h3><p style="margin:0">${m.d}</p><div class="st">${done.has(i)?'Tercapai':m.ok(c)?'Tercapai':'Belum tercapai'}</div><div class="ex">${m.ex0||''}</div><button data-go="${m.go}" type="button">Tunjukkan contoh ambang</button></div>`).join('');
+}
+function update(){
+ t=Math.round(+thr.value*100)/100;$('thrv').textContent=fmt(t);
+ const c=counts(t);draw();matrix(c);metrics(c);missions(c);nilaiUI();
+ snap();
+}
+$('pre').innerHTML=[.25,.5,.85].map(v=>`<button type="button" data-v="${v}">${fmt(v)}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){thr.value=b.dataset.v;update()}});
+$('missions').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){thr.value=b.dataset.go;update();$('sim').scrollIntoView({behavior:'smooth'})}});
+thr.addEventListener('input',update);
+
+const Q=[
+ {q:'Pada ambang 0,50 ada 9 TP dan 4 FP. Berapa presisinya?',o:['69,2%','75,0%','82,5%','30,8%'],a:0,e:'Presisi = TP ÷ (TP + FP) = 9 ÷ 13 = 69,2%.'},
+ {q:'Kepala kamar mesin berkata: “Lebih baik banyak pemeriksaan daripada satu motor mati di tengah laut.” Metrik mana yang harus diutamakan?',o:['Akurasi','Presisi','Recall','Jumlah TN'],a:2,e:'Motor mati di laut = FN. Recall mengukur berapa motor rusak yang tertangkap, jadi recall yang diutamakan.'},
+ {q:'Apa yang biasanya terjadi bila ambang dinaikkan dari 0,50 ke 0,80?',o:['Recall naik, presisi turun','Presisi naik, recall turun','Keduanya selalu naik','Akurasi selalu 100%'],a:1,e:'Alarm makin sedikit dan makin yakin: FP berkurang (presisi naik), tetapi lebih banyak motor rusak lolos (recall turun).'},
+ {q:'Model yang tidak pernah memberi alarm mendapat akurasi 70%. Apa kesimpulan yang tepat?',o:['Model cukup bagus','Akurasi menyesatkan karena data tidak seimbang','Presisinya 70%','Recall-nya 70%'],a:1,e:'Hanya 12 dari 40 motor rusak, jadi menebak “normal” terus sudah benar 28 kali. Recall-nya 0%.'}];
+function quiz(){
+ $('qz').innerHTML=Q.map((x,i)=>`<div class="qi"><h3>${i+1}. ${x.q}</h3><div class="ops">${x.o.map((o,j)=>{const a=answers[i];const cls=a===undefined?'':j===x.a?' class="y"':j===a?' class="n"':'';return`<button type="button" data-q="${i}" data-o="${j}"${cls}>${o}</button>`}).join('')}</div><div class="fb">${answers[i]===undefined?'':(answers[i]===x.a?'Benar. ':'Belum tepat. ')+x.e}</div></div>`).join('');
+ $('score').textContent=`${Object.keys(answers).filter(k=>answers[k]===Q[k].a).length} / ${Q.length} benar`;
+}
+$('qz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q;if(answers[i]!==undefined)return;answers[i]=+b.dataset.o;quiz();sent=null;refreshSend();snap()});
+
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HURUF='ABCD';
+let sent=null;
+const nm=$('nm'),nrp=$('nrp'),kls=$('kls'),stat=$('stat'),send=$('send');
+function setStat(t,ok){stat.textContent=t;stat.className=ok?'ok':''}
+function ready(){return Q.every((_,i)=>answers[i]!==undefined)&&nm.value.trim()&&nrp.value.trim()&&kls.value}
+
+function nilaiUI(){const sel=$('hasil');const n=Q.filter((_,i)=>answers[i]!==undefined).length;const sk=Q.filter((x,i)=>answers[i]===x.a).length;
+ if(n<Q.length){sel.className='hasil wait';sel.innerHTML=`<div class="n">–<small> /100</small></div><div>Jawab ${Q.length-n} soal lagi untuk melihat nilai.<div class="ket">Sudah dijawab ${n} dari ${Q.length} soal.</div></div>`;return}
+ const nilai=Math.round(sk/Q.length*100);
+ const pred=nilai>=75?'Sangat baik: konsep presisi dan recall sudah dikuasai.':nilai>=50?'Cukup: ulangi misi dan baca penjelasan soal yang salah.':'Perlu belajar lagi: ulangi ketiga misi, lalu baca ringkasan rumus di bawah.';
+ sel.className='hasil';sel.innerHTML=`<div class="n">${nilai}<small> /100</small></div><div><b>${sk} dari ${Q.length} soal benar</b> · misi tercapai ${done.size} dari 3<ul>${Q.map((x,i)=>`<li class="${answers[i]===x.a?'y':'x'}">Soal ${i+1} ${answers[i]===x.a?'✓ benar':'✗ salah'}</li>`).join('')}</ul><div class="ket">${pred}</div></div>`}
+function refreshSend(){nilaiUI();send.disabled=!ready();if(!sent){if(!Q.every((_,i)=>answers[i]!==undefined))setStat('Jawab keempat soal dan isi identitas untuk mengirim.');else if(!ready())setStat('Lengkapi nama, NRP, dan kelas.');else setStat(URL_OK?'Siap dikirim.':'Pengiriman belum diatur dosen. Gunakan Salin hasil.')}}
+function hasil(){const benar=Q.map((x,i)=>answers[i]===x.a);const sk=benar.filter(Boolean).length;return{nama:nm.value.trim(),nrp:nrp.value.trim(),kelas:kls.value,skor:sk,nilai:Math.round(sk/Q.length*100),jawaban:Q.map((_,i)=>answers[i]??-1),benar,misi:[...done].sort(),waktu:Date.now()}}
+function teks(h){return`Simulator confusion matrix | ${h.nama} | NRP ${h.nrp} | ${h.kelas} | Nilai ${h.nilai} (benar ${h.skor}/4) | `+h.jawaban.map((j,i)=>`S${i+1}:${j<0?'-':HURUF[j]}${h.benar[i]?'✓':'✗'}`).join(' ')+` | Misi: ${h.misi.length?h.misi.map(m=>m+1).join(','):'-'}`}
+[nm,nrp,kls].forEach(e=>e.addEventListener('input',()=>{sent=null;refreshSend();snap()}));
+$('kirim').addEventListener('submit',async e=>{e.preventDefault();if(!ready())return;
+ if(!URL_OK){setStat('Pengiriman belum diatur dosen. Klik Salin hasil dan kirim teksnya ke dosen.');return}
+ send.disabled=true;setStat('Mengirim…');const h=hasil();const body=JSON.stringify(h);
+ try{const r=await fetch(WEB_APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'ditolak');sent=h.waktu;setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Terima kasih.',true)}
+ catch(err){
+  if(err instanceof TypeError){try{await fetch(WEB_APP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});sent=h.waktu;setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Bila ragu, klik Salin hasil sebagai cadangan.',true);return}catch{}}
+  setStat('Gagal mengirim ('+(err.message||'koneksi')+'). Klik Salin hasil dan kirim teksnya ke dosen.');send.disabled=false}});
+$('copy').addEventListener('click',async()=>{const t=teks(hasil());const box=$('copybox');
+ try{await navigator.clipboard.writeText(t);setStat('Hasil disalin. Tempelkan ke tempat yang diminta dosen.',true)}
+ catch{box.style.display='block';box.value=t;box.select();setStat('Salin teks di bawah ini secara manual.')}});
+
+
+
+function snap(){window.claude?.hot?.snapshot?.(()=>({t,done:[...done],answers,nm:nm.value,nrp:nrp.value,kls:kls.value}))}
+function start(d){if(d&&typeof d.t==='number')thr.value=d.t;if(d?.nm)nm.value=d.nm;if(d?.nrp)nrp.value=d.nrp;if(d?.kls)kls.value=d.kls;(d?.done||[]).forEach(x=>done.add(x));Object.assign(answers,d?.answers||{});quiz();update();refreshSend()}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
