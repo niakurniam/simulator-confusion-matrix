@@ -59,6 +59,27 @@ window.maskot=function(mood,size){
 @media(max-width:600px){.hero .maskot{width:72px;height:72px}.bubble{margin-bottom:30px}}
 @media (prefers-reduced-motion:no-preference){.hero .maskot{animation:goyang 3s ease-in-out infinite}@keyframes goyang{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg)}}}
 </style>
+<script>
+/* Efek suara dibuat langsung dengan Web Audio API (tanpa berkas audio) */
+window.sfx=(function(){
+ let ctx=null,on=true,lastTick=0;
+ try{on=localStorage.getItem('sfx')!=='off'}catch(e){}
+ function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C()}if(ctx.state==='suspended')ctx.resume();return ctx}
+ function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a||!on)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(0.0001,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol||0.15,a.currentTime+t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+0.02)}
+ return{
+  ok(){tone(660,0,.12,'triangle',.16);tone(990,.09,.18,'triangle',.14)},
+  bad(){tone(220,0,.22,'square',.06,150);tone(180,.12,.22,'square',.05,120)},
+  click(){tone(520,0,.05,'triangle',.08)},
+  tick(v){const n=performance.now();if(n-lastTick<70)return;lastTick=n;tone(300+v*700,0,.04,'sine',.06)},
+  win(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.14))},
+  get on(){return on},
+  set on(v){on=v;try{localStorage.setItem('sfx',v?'on':'off')}catch(e){}}
+ }})();
+</script>
+<style>
+#sfxBtn{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 14px;border-radius:22px;font-size:15px;display:inline-flex;align-items:center;gap:6px;margin-top:10px}
+#sfxBtn[aria-pressed=false]{color:var(--mut);border-color:var(--con)}
+</style>
 </head>
 <body>
 
@@ -74,9 +95,10 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
   <div>
    <div class="hero"><span id="maskotHero"></span><p class="bubble">Halo, aku <b>Si Moto</b>, motor pompa di kamar mesin. Bantu aku menilai: kapan alarm perlu menyala?</p></div>
    <p class="meta">Komputer &amp; Big Data (EE38110) · Evaluasi model prediktif (KAD6)<br>Media pembelajaran interaktif · Pertemuan 11–12</p>
+   <button type="button" id="sfxBtn" aria-pressed="true"></button>
   </div>
  </div>
-<script>document.getElementById('maskotHero').innerHTML=maskot('happy',124)</script>
+<script>document.getElementById('maskotHero').innerHTML=maskot('happy',124);(function(){const b=document.getElementById('sfxBtn');const r=()=>{b.setAttribute('aria-pressed',sfx.on);b.textContent=sfx.on?'🔊 Suara: aktif':'🔇 Suara: mati'};r();b.onclick=()=>{sfx.on=!sfx.on;r();sfx.click()}})()</script>
 </header>
 
 <style>
@@ -172,10 +194,10 @@ function render(){
  else $('pzwin').classList.remove('show');
  snap();
 }
-function choose(c){sel=c;document.querySelectorAll('#pztray .piece').forEach(p=>p.classList.toggle('sel',p.dataset.c==c));msg('Sekarang ketuk kotak tujuannya.')}
+function choose(c){sfx.click();sel=c;document.querySelectorAll('#pztray .piece').forEach(p=>p.classList.toggle('sel',p.dataset.c==c));msg('Sekarang ketuk kotak tujuannya.')}
 function drop(c,s){if(!s||placed[s.dataset.c])return;mv++;
- if(c==s.dataset.c){placed[c]=1;sel=null;msg('Tepat: '+L[lv].h[c]+'.',0,'happy');render()}
- else{s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');msg('Belum tepat. Kotak ini untuk '+L[lv].h[s.dataset.c]+'.',1);$('pzmv').textContent=mv;snap()}}
+ if(c==s.dataset.c){placed[c]=1;sel=null;msg('Tepat: '+L[lv].h[c]+'.',0,'happy');Object.keys(placed).length==4?sfx.win():sfx.ok();render()}
+ else{sfx.bad();s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');msg('Belum tepat. Kotak ini untuk '+L[lv].h[s.dataset.c]+'.',1);$('pzmv').textContent=mv;snap()}}
 function reset(l){lv=l;placed={};mv=0;sel=null;order=shuf(L[l].p.map(p=>p[0]));msg('Pilih satu kepingan, lalu ketuk kotak tujuannya (atau seret).');render()}
 $('pztray').addEventListener('pointerdown',e=>{const p=e.target.closest('.piece');if(!p)return;choose(p.dataset.c);drag={c:p.dataset.c,x:e.clientX,y:e.clientY,el:null,src:p}});
 addEventListener('pointermove',e=>{if(!drag)return;if(!drag.el&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
@@ -439,7 +461,7 @@ const MIS=[
  {h:'Jebakan akurasi',d:'Buat model “malas” yang tidak pernah memberi alarm (geser ambang ke 1,00). Lihat akurasinya.',ok:c=>c.tp+c.fp===0,
   ex:c=>`Akurasi masih ${pct(c.acc)} padahal tidak ada satu pun motor rusak yang tertangkap (recall 0%). Karena motor normal jauh lebih banyak, akurasi saja bisa menyesatkan.`,go:1}];
 function missions(c){
- MIS.forEach((m,i)=>{if(m.ok(c)&&!done.has(i)){done.add(i);m.ex0=m.ex(c)}});
+ MIS.forEach((m,i)=>{if(m.ok(c)&&!done.has(i)){done.add(i);m.ex0=m.ex(c);if(window._ready)sfx.win()}});
  $('missions').innerHTML=MIS.map((m,i)=>`<div class="ms${done.has(i)?' done':''}"><h3>${m.h}</h3><p style="margin:0">${m.d}</p><div class="st">${done.has(i)?'Tercapai':m.ok(c)?'Tercapai':'Belum tercapai'}</div><div class="ex">${m.ex0||''}</div><button data-go="${m.go}" type="button">Tunjukkan contoh ambang</button></div>`).join('');
 }
 function update(){
@@ -450,7 +472,7 @@ function update(){
 $('pre').innerHTML=[.25,.5,.85].map(v=>`<button type="button" data-v="${v}">${fmt(v)}</button>`).join('');
 $('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){thr.value=b.dataset.v;update()}});
 $('missions').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){thr.value=b.dataset.go;update();$('sim').scrollIntoView({behavior:'smooth'})}});
-thr.addEventListener('input',update);
+thr.addEventListener('input',()=>{update();sfx.tick(+thr.value)});
 
 const Q=[
  {q:'Pada ambang 0,50 ada 9 TP dan 4 FP. Berapa presisinya?',o:['69,2%','75,0%','82,5%','30,8%'],a:0,e:'Presisi = TP ÷ (TP + FP) = 9 ÷ 13 = 69,2%.'},
@@ -461,7 +483,7 @@ function quiz(){
  $('qz').innerHTML=Q.map((x,i)=>`<div class="qi"><h3>${i+1}. ${x.q}</h3><div class="ops">${x.o.map((o,j)=>{const a=answers[i];const cls=a===undefined?'':j===x.a?' class="y"':j===a?' class="n"':'';return`<button type="button" data-q="${i}" data-o="${j}"${cls}>${o}</button>`}).join('')}</div><div class="fb">${answers[i]===undefined?'':(answers[i]===x.a?'Benar. ':'Belum tepat. ')+x.e}</div></div>`).join('');
  $('score').textContent=`${Object.keys(answers).filter(k=>answers[k]===Q[k].a).length} / ${Q.length} benar`;
 }
-$('qz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q;if(answers[i]!==undefined)return;answers[i]=+b.dataset.o;quiz();sent=null;refreshSend();snap()});
+$('qz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q;if(answers[i]!==undefined)return;answers[i]=+b.dataset.o;(answers[i]===Q[i].a?sfx.ok:sfx.bad)();quiz();sent=null;refreshSend();snap()});
 
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -490,7 +512,7 @@ async function kirimSB(h){
  throw new Error('server menolak ('+r.status+')')}
 $('kirim').addEventListener('submit',async e=>{e.preventDefault();if(!ready())return;
  send.disabled=true;setStat('Mengirim…');const h=hasil();
- try{await kirimSB(h);sent=h.waktu;setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Terima kasih.',true)}
+ try{await kirimSB(h);sent=h.waktu;sfx.win();setStat('Terkirim '+new Date(h.waktu).toLocaleString('id-ID')+'. Terima kasih.',true)}
  catch(err){setStat('Gagal mengirim: '+(err instanceof TypeError?'tidak dapat menghubungi server, periksa internet':err.message)+'. Klik Salin hasil dan kirim teksnya ke dosen.');send.disabled=false}});
 $('copy').addEventListener('click',async()=>{const t=teks(hasil());const box=$('copybox');
  try{await navigator.clipboard.writeText(t);setStat('Hasil disalin. Tempelkan ke tempat yang diminta dosen.',true)}
@@ -499,7 +521,7 @@ $('copy').addEventListener('click',async()=>{const t=teks(hasil());const box=$('
 
 
 function snap(){window.claude?.hot?.snapshot?.(()=>({t,done:[...done],answers,nm:nm.value,nrp:nrp.value,kls:kls.value}))}
-function start(d){if(d&&typeof d.t==='number')thr.value=d.t;if(d?.nm)nm.value=d.nm;if(d?.nrp)nrp.value=d.nrp;if(d?.kls)kls.value=d.kls;(d?.done||[]).forEach(x=>done.add(x));Object.assign(answers,d?.answers||{});quiz();update();refreshSend()}
+function start(d){if(d&&typeof d.t==='number')thr.value=d.t;if(d?.nm)nm.value=d.nm;if(d?.nrp)nrp.value=d.nrp;if(d?.kls)kls.value=d.kls;(d?.done||[]).forEach(x=>done.add(x));Object.assign(answers,d?.answers||{});quiz();update();refreshSend();window._ready=true}
 const ro=new ResizeObserver(draw);ro.observe(svg);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
