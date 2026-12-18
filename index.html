@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulator confusion matrix</title>
-<meta name="description" content="Media pembelajaran interaktif tentang evaluasi model prediktif: confusion matrix, akurasi, presisi, dan recall. Mahasiswa menggeser ambang keputusan model predictive maintenance motor pompa kapal dan melihat matriks serta metrik berubah langsung, lalu menyelesaikan tiga misi dan kuis singkat yang hasilnya disimpan untuk dosen. Tampilan putih-hitam bergaya gambar teknik dengan garis ambang kuning.">
+<meta name="description" content="Media pembelajaran interaktif tentang evaluasi model prediktif: confusion matrix, akurasi, presisi, dan recall. Mahasiswa menggeser ambang keputusan model predictive maintenance motor pompa kapal dan melihat matriks serta metrik berubah langsung, lalu menyelesaikan tiga misi dan kuis singkat yang hasilnya disimpan untuk dosen. Tampilan teal, koral, peach, dan sage bergaya gambar teknik.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecece8);--mut:light-dark(#5d5d58,#a3a39d);--con:light-dark(#d8d8d4,#33332f);--con2:light-dark(#ececE9,#242422);--yel:#ffe600;--red:light-dark(#c8102e,#ff6b6b)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f2a31);--ink:light-dark(#194350,#e6f0ee);--mut:light-dark(#4f6b72,#a8c2c0);--con:light-dark(#9dbeb8,#3d6a70);--con2:light-dark(#f1f6f5,#16353d);--yel:light-dark(#e3eeec,#2e5a57);--sage:#9dbeb8;--red:light-dark(#c4504a,#ff9a94);--coral:#ff8882;--peach:#ffc2b4;--teal:#194350}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -18,9 +18,9 @@ h1,h2,h3{font-weight:500;line-height:1.05;margin:0}
 h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:10px}
 p{max-width:68ch}
 button{font:inherit;min-height:44px;border-radius:0;cursor:pointer}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 pre,.scroll{overflow-x:auto}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:#cfcfc8}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -28,7 +28,7 @@ pre,.scroll{overflow-x:auto}
 <body>
 
 <style>
-header{border-bottom:1px solid var(--con)}
+header{border-bottom:4px solid var(--coral);background:light-dark(#fff3ef,#16353d)}
 header .in{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(32px,4.6vw,52px);max-width:16ch}
 header .meta{color:var(--mut);font-size:15px;max-width:42ch}
@@ -57,9 +57,9 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
 #pz .slot{min-height:118px;background:var(--con2);border:2px dashed var(--con);display:grid;place-items:center;padding:8px;cursor:pointer}
 #pz .slot .q{font-size:40px;font-weight:300;color:var(--mut)}
 #pz .slot.hover{border-color:var(--ink);border-style:solid}
-#pz .slot.done{border:2px solid var(--ink);background:var(--yel);color:#111;cursor:default}
-#pz .slot.done .piece{background:transparent;border:0;color:#111}
-#pz .slot.done .piece span{color:#111}
+#pz .slot.done{border:2px solid var(--ink);background:var(--yel);color:var(--ink);cursor:default}
+#pz .slot.done .piece{background:transparent;border:0;color:var(--ink)}
+#pz .slot.done .piece span{color:var(--ink)}
 #pz .slot.shake{animation:pzs .35s;border-color:var(--red);border-style:solid}
 @keyframes pzs{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #pz .tray{display:grid;gap:8px}
@@ -77,7 +77,7 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
 #pz .win h3{font-size:22px}
 #pz .win .act{display:flex;gap:8px;flex-wrap:wrap}
 #pz .win button{background:var(--ink);color:var(--bg);border:0;padding:0 16px}
-#pz .win button.alt{background:var(--yel);color:#111;border:1px solid #111}
+#pz .win button.alt{background:var(--coral);color:var(--teal);border:1px solid var(--coral);font-weight:500}
 </style>
 <section id="pz" class="band">
  <div class="in">
@@ -165,7 +165,7 @@ function snap(){}
 #strip{width:100%;height:330px;display:block;background:var(--con2)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
 .ctl label{font-weight:500}
-#thr{flex:1 1 220px;accent-color:#111;height:44px}
+#thr{flex:1 1 220px;accent-color:var(--coral);height:44px}
 #thrv{font-size:34px;font-weight:300;min-width:3.2ch;font-variant-numeric:tabular-nums}
 .pre{display:flex;gap:6px;flex-wrap:wrap}
 .pre button{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 14px}
@@ -178,7 +178,7 @@ function snap(){}
 .mx .c b{display:block;font-size:clamp(34px,4vw,48px);font-weight:300;line-height:1}
 .mx .c span{display:block;margin-top:6px;line-height:1.3}
 .mx .c small{color:var(--mut);font-size:13px}
-.mx .ok{background:var(--con)}
+.mx .ok{background:var(--con)}.mx .ok small{color:var(--ink)}
 .mx .bad b{color:var(--red)}
 .ax{color:var(--mut);font-size:13px;margin:0 0 6px}
 </style>
@@ -203,16 +203,16 @@ function snap(){}
 </section>
 
 <style>
-#met{background:#111;color:#f2f2ee}
+#met{background:var(--teal);color:#eef6f4}
 #met .in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
 @media(max-width:760px){#met .in{grid-template-columns:minmax(0,1fr)}}
-.m{padding:clamp(16px,2.4vw,28px);background:#1d1d1b}
-.m h3{font-size:18px;color:#cfcfc8}
+.m{padding:clamp(16px,2.4vw,28px);background:#21535f}
+.m h3{font-size:18px;color:var(--peach)}
 .m .v{font-size:clamp(48px,6vw,72px);font-weight:300;line-height:1;margin:10px 0 8px;font-variant-numeric:tabular-nums}
-.m .f{font-size:15px;color:#cfcfc8}
+.m .f{font-size:15px;color:#d3e3e0}
 .m .f b{color:#fff;font-weight:500}
-.m .q{font-size:15px;margin-top:10px;color:#f2f2ee}
-.m.hi .v{color:var(--yel)}
+.m .q{font-size:15px;margin-top:10px;color:#eef6f4}
+.m.hi .v{color:var(--peach)}
 </style>
 <section id="met" class="band" aria-live="polite">
  <div class="in" id="mets"></div>
@@ -224,7 +224,7 @@ function snap(){}
 .ms{border:1px solid var(--ink);padding:18px;display:flex;flex-direction:column;gap:8px}
 .ms h3{font-size:20px}
 .ms .st{font-weight:500;padding:6px 10px;align-self:start;background:var(--con)}
-.ms.done .st{background:var(--yel);color:#111}
+.ms.done .st{background:var(--peach);color:var(--teal)}
 .ms .ex{display:none;color:var(--mut);font-size:15px}
 .ms.done .ex{display:block}
 .ms button{margin-top:auto;background:var(--ink);color:var(--bg);border:0;padding:0 14px;align-self:start}
@@ -245,7 +245,7 @@ function snap(){}
 .qi .ops{display:grid;gap:6px}
 .qi button{text-align:left;background:var(--con2);color:var(--ink);border:1px solid transparent;padding:10px 14px}
 .qi button:hover{border-color:var(--ink)}
-.qi button.y{background:var(--yel);color:#111}
+.qi button.y{background:var(--sage);color:var(--teal);border-color:var(--sage);font-weight:500}
 .qi button.n{border-color:var(--red);color:var(--red)}
 .qi .fb{font-size:15px;color:var(--mut);margin-top:8px;min-height:1.5em}
 #score{font-size:clamp(28px,3.4vw,40px);font-weight:300}
@@ -256,7 +256,7 @@ function snap(){}
 .kirim label{display:grid;gap:4px;font-weight:500;font-size:15px}
 .kirim input,.kirim select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 .kirim .act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#send{background:var(--yel);color:#111;border:1px solid #111;padding:0 18px;font-weight:500}
+#send{background:var(--coral);color:var(--teal);border:1px solid var(--coral);padding:0 18px;font-weight:500}
 #send:disabled{background:var(--con);color:var(--mut);border-color:var(--con);cursor:not-allowed}
 #copy{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 18px}
 #stat{font-size:15px;color:var(--mut)}
@@ -358,7 +358,7 @@ function draw(){
  const rows={1:100,0:178},ink=getComputedStyle(document.body).color;
  // tumpuk titik yang berdekatan
  const placed=[];const pos=M.map(m=>{let k=0;const px=x(m.p);while(placed.some(q=>q.a===m.a&&q.k===k&&Math.abs(q.x-px)<13))k++;placed.push({x:px,k,a:m.a});return{x:px,k}});
- let s=`<rect x="${x(t)}" y="0" width="${Math.max(0,W-pr-x(t))+pr}" height="${H}" fill="var(--yel)" opacity=".28"/>`;
+ let s=`<rect x="${x(t)}" y="0" width="${Math.max(0,W-pr-x(t))+pr}" height="${H}" fill="var(--sage)" opacity=".35"/>`;
  s+=`<text x="${pl}" y="22" font-size="13" fill="var(--mut)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">Tanpa alarm</text>`;
  s+=`<text x="${W-pr}" y="22" font-size="13" fill="var(--ink)" text-anchor="end">Alarm → diperiksa</text>`;
  s+=`<text x="${pl}" y="${rows[1]-34}" font-size="14" font-weight="500" fill="var(--ink)" paint-order="stroke" stroke="var(--con2)" stroke-width="5" stroke-linejoin="round">Benar-benar rusak (12)</text>`;
@@ -369,7 +369,7 @@ function draw(){
  M.forEach((m,i)=>{const P=pos[i];const y=rows[m.a]+(m.a?-1:1)*P.k*14;const y2=m.p>=t;
   const wrong=(m.a&&!y2)||(!m.a&&y2);
   s+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${P.x}" cy="${y}" r="${sel===i?9:6.5}" fill="${m.a?'var(--ink)':'var(--bg)'}" stroke="${wrong?'var(--red)':'var(--ink)'}" stroke-width="${wrong?3:1.6}"><title>${m.id}: peluang ${fmt(m.p)} · ${m.a?'rusak':'normal'}</title></circle></g>`});
- s+=`<line x1="${x(t)}" x2="${x(t)}" y1="30" y2="${H-24}" stroke="var(--ink)" stroke-width="3"/><rect x="${Math.min(Math.max(x(t)-30,2),W-62)}" y="30" width="60" height="20" fill="var(--yel)" stroke="#111"/><text x="${Math.min(Math.max(x(t),32),W-32)}" y="45" font-size="13" font-weight="700" fill="#111" text-anchor="middle">${fmt(t)}</text>`;
+ s+=`<line x1="${x(t)}" x2="${x(t)}" y1="30" y2="${H-24}" stroke="var(--ink)" stroke-width="3"/><rect x="${Math.min(Math.max(x(t)-30,2),W-62)}" y="30" width="60" height="20" fill="#ffc2b4" stroke="#194350"/><text x="${Math.min(Math.max(x(t),32),W-32)}" y="45" font-size="13" font-weight="700" fill="#194350" text-anchor="middle">${fmt(t)}</text>`;
  if(sel!==null){const m=M[sel],P=pos[sel],y=rows[m.a]+(m.a?-1:1)*P.k*14;const tx=Math.min(Math.max(P.x,90),W-90);
   s+=`<rect x="${tx-86}" y="${y+(m.a?-48:16)}" width="172" height="30" fill="var(--bg)" stroke="var(--ink)"/><text x="${tx}" y="${y+(m.a?-28:36)}" font-size="13" text-anchor="middle" fill="var(--ink)">${m.id} · ${fmt(m.p)} · ${m.a?'rusak':'normal'}</text>`}
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
