@@ -41,6 +41,123 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
 </header>
 
 <style>
+#pz{border-bottom:1px solid var(--con)}
+#pz .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+#pz .kick{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+#pz .lv{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+#pz .lv button{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:0 14px}
+#pz .lv button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#pz .stt{display:flex;gap:20px;color:var(--mut);font-size:14px}
+#pz .stt b{display:block;color:var(--ink);font-size:28px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1}
+#pz .game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+@media(max-width:760px){#pz .game{grid-template-columns:minmax(0,1fr)}}
+#pz .pm{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:2px;font-size:14px}
+#pz .pm .h{color:var(--mut);padding:6px 8px;align-self:end}
+#pz .pm .r{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;color:var(--mut);padding:4px}
+#pz .slot{min-height:118px;background:var(--con2);border:2px dashed var(--con);display:grid;place-items:center;padding:8px;cursor:pointer}
+#pz .slot .q{font-size:40px;font-weight:300;color:var(--mut)}
+#pz .slot.hover{border-color:var(--ink);border-style:solid}
+#pz .slot.done{border:2px solid var(--ink);background:var(--yel);color:#111;cursor:default}
+#pz .slot.done .piece{background:transparent;border:0;color:#111}
+#pz .slot.done .piece span{color:#111}
+#pz .slot.shake{animation:pzs .35s;border-color:var(--red);border-style:solid}
+@keyframes pzs{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#pz .tray{display:grid;gap:8px}
+#pz .tray h3{font-size:16px;color:var(--mut)}
+.piece{background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:10px 14px;display:grid;gap:2px;cursor:grab;touch-action:none;user-select:none;text-align:center}
+.piece .k{font-size:18px;font-weight:500}
+.piece span:not(.k){font-size:13px;color:var(--mut)}
+.piece.k2 .k{font-size:32px;font-weight:300}
+.piece.sel{background:var(--ink);color:var(--bg)}.piece.sel span:not(.k){color:var(--con)}
+.piece.drag{position:fixed;z-index:9;width:220px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#pz .msg{margin-top:14px;padding:12px 14px;background:var(--con2);min-height:48px;font-weight:500}
+#pz .msg.bad{color:var(--red)}
+#pz .win{display:none;margin-top:14px;border:1px solid var(--ink);padding:16px 18px}
+#pz .win.show{display:grid;gap:10px}
+#pz .win h3{font-size:22px}
+#pz .win .act{display:flex;gap:8px;flex-wrap:wrap}
+#pz .win button{background:var(--ink);color:var(--bg);border:0;padding:0 16px}
+#pz .win button.alt{background:var(--yel);color:#111;border:1px solid #111}
+</style>
+<section id="pz" class="band">
+ <div class="in">
+  <div class="top">
+   <div>
+    <p class="kick">Langkah 1 · Puzzle</p>
+    <h2>Apa arti tiap kotak confusion matrix?</h2>
+    <p id="pzsub" style="margin:0"></p>
+   </div>
+   <div class="stt"><div>Percobaan<b id="pzmv">0</b></div><div>Benar<b id="pzok">0/4</b></div></div>
+  </div>
+  <div class="lv" role="group" aria-label="Pilih level puzzle">
+   <button type="button" id="pzl1" aria-pressed="true">Level 1 · Istilah</button>
+   <button type="button" id="pzl2" aria-pressed="false">Level 2 · Angka pada ambang 0,50</button>
+  </div>
+  <div class="game">
+   <div class="pm" id="pzmx">
+    <div></div><div class="h">Prediksi: rusak (alarm)</div><div class="h">Prediksi: normal</div>
+    <div class="r">Kenyataan: rusak</div><div class="slot" data-c="TP"></div><div class="slot" data-c="FN"></div>
+    <div class="r">Kenyataan: normal</div><div class="slot" data-c="FP"></div><div class="slot" data-c="TN"></div>
+   </div>
+   <div class="tray"><h3 id="pztt">Kepingan</h3><div class="tray" id="pztray"></div></div>
+  </div>
+  <div class="msg" id="pzmsg" aria-live="polite">Pilih satu kepingan, lalu ketuk kotak tujuannya (atau seret).</div>
+  <div class="win" id="pzwin"><h3 id="pzwt"></h3><p id="pzwp" style="margin:0"></p>
+   <div class="act"><button type="button" id="pzag">Main lagi</button><button type="button" class="alt" id="pznx"></button></div></div>
+ </div>
+</section>
+<script>
+{
+const L={
+1:{t:'Kepingan',sub:'Seret atau ketuk kepingan ke kotak yang tepat. Baris = kenyataan motor, kolom = prediksi model.',
+ p:[['TP','Alarm benar','Motor rusak tertangkap'],['FP','Alarm palsu','Motor sehat ikut diperiksa'],['FN','Motor rusak lolos','Rusak tetapi tanpa alarm'],['TN','Aman','Normal dan tanpa alarm']],
+ h:{TP:'motor rusak dan model memberi alarm',FP:'motor normal tetapi model memberi alarm',FN:'motor rusak tetapi model tidak memberi alarm',TN:'motor normal dan model tidak memberi alarm'}},
+2:{t:'Angka pada ambang 0,50',sub:'Petunjuk: ada 13 alarm, 9 di antaranya benar. Dari 40 motor, 12 benar-benar rusak.',
+ p:[['TP','9','motor'],['FP','4','motor'],['FN','3','motor'],['TN','24','motor']],
+ h:{TP:'alarm yang benar: 9 dari 13 alarm',FP:'alarm yang salah: 13 − 9',FN:'motor rusak yang lolos: 12 − 9',TN:'sisa motor: 40 − 9 − 4 − 3'}}};
+const $=i=>document.getElementById(i);
+let lv=1,placed={},mv=0,order=[],sel=null,drag=null;
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const P=c=>L[lv].p.find(x=>x[0]==c);
+const pc=(p,slot)=>`<div class="piece${lv==2?' k2':''}" ${slot?'':'tabindex="0" role="button"'} data-c="${p[0]}"><span class="k">${p[1]}</span><span>${lv==1?p[2]:(slot?p[0]:'')}</span></div>`;
+function msg(t,bad){$('pzmsg').textContent=t;$('pzmsg').className='msg'+(bad?' bad':'')}
+function render(){
+ $('pztt').textContent=L[lv].t;$('pzsub').textContent=L[lv].sub;
+ $('pzl1').setAttribute('aria-pressed',lv==1);$('pzl2').setAttribute('aria-pressed',lv==2);
+ document.querySelectorAll('#pz .slot').forEach(s=>{const c=s.dataset.c;s.classList.toggle('done',!!placed[c]);if(placed[c])s.classList.remove('shake');s.innerHTML=placed[c]?pc(P(c),1):'<span class="q">?</span>'});
+ $('pztray').innerHTML=order.filter(c=>!placed[c]).map(c=>pc(P(c))).join('');
+ const n=Object.keys(placed).length;$('pzok').textContent=n+'/4';$('pzmv').textContent=mv;
+ if(n==4){$('pzwt').textContent=lv==1?'Level 1 selesai':'Level 2 selesai';
+  $('pzwp').textContent=`Selesai dalam ${mv} percobaan. `+(lv==1?'Sekarang isi angkanya pada ambang 0,50.':'Dari sini: akurasi (9 + 24) ÷ 40 = 82,5%, presisi 9 ÷ 13 = 69,2%, recall 9 ÷ 12 = 75%. Cocokkan dengan simulator di bawah.');
+  $('pznx').textContent=lv==1?'Lanjut ke Level 2':'Lanjut ke simulator ↓';$('pzwin').classList.add('show');msg('Semua kepingan sudah di tempat yang benar.')}
+ else $('pzwin').classList.remove('show');
+ snap();
+}
+function choose(c){sel=c;document.querySelectorAll('#pztray .piece').forEach(p=>p.classList.toggle('sel',p.dataset.c==c));msg('Sekarang ketuk kotak tujuannya.')}
+function drop(c,s){if(!s||placed[s.dataset.c])return;mv++;
+ if(c==s.dataset.c){placed[c]=1;sel=null;msg('Tepat: '+L[lv].h[c]+'.');render()}
+ else{s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');msg('Belum tepat. Kotak ini untuk '+L[lv].h[s.dataset.c]+'.',1);$('pzmv').textContent=mv;snap()}}
+function reset(l){lv=l;placed={};mv=0;sel=null;order=shuf(L[l].p.map(p=>p[0]));msg('Pilih satu kepingan, lalu ketuk kotak tujuannya (atau seret).');render()}
+$('pztray').addEventListener('pointerdown',e=>{const p=e.target.closest('.piece');if(!p)return;choose(p.dataset.c);drag={c:p.dataset.c,x:e.clientX,y:e.clientY,el:null,src:p}});
+addEventListener('pointermove',e=>{if(!drag)return;if(!drag.el&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+ if(!drag.el){drag.el=drag.src.cloneNode(true);drag.el.classList.add('drag');document.body.appendChild(drag.el);drag.src.style.opacity=.3}
+ drag.el.style.left=e.clientX-110+'px';drag.el.style.top=e.clientY-30+'px';
+ document.querySelectorAll('#pz .slot').forEach(s=>s.classList.remove('hover'));document.elementFromPoint(e.clientX,e.clientY)?.closest('#pz .slot')?.classList.add('hover')});
+addEventListener('pointerup',e=>{if(!drag)return;document.querySelectorAll('#pz .slot').forEach(s=>s.classList.remove('hover'));
+ if(drag.el){drag.el.remove();drag.src.style.opacity='';drop(drag.c,document.elementFromPoint(e.clientX,e.clientY)?.closest('#pz .slot'))}drag=null});
+addEventListener('pointercancel',()=>{if(drag?.el){drag.el.remove();drag.src.style.opacity=''}drag=null});
+$('pzmx').addEventListener('click',e=>{const s=e.target.closest('.slot');if(s&&sel)drop(sel,s)});
+$('pztray').addEventListener('keydown',e=>{const p=e.target.closest('.piece');if(p&&(e.key=='Enter'||e.key==' ')){e.preventDefault();choose(p.dataset.c)}});
+document.querySelectorAll('#pz .slot').forEach(s=>{s.tabIndex=0;s.setAttribute('role','button');s.setAttribute('aria-label','Kotak '+(s.dataset.c[1]=='P'?'prediksi rusak':'prediksi normal'));s.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&sel){e.preventDefault();drop(sel,s)}})});
+$('pzl1').onclick=()=>reset(1);$('pzl2').onclick=()=>reset(2);$('pzag').onclick=()=>reset(lv);
+$('pznx').onclick=()=>{if(lv==1)reset(2);else $('sim').scrollIntoView({behavior:'smooth'})};
+reset(1);
+function snap(){}
+}
+</script>
+
+
+<style>
 #sim .in{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
 @media(max-width:860px){#sim .in{grid-template-columns:minmax(0,1fr)}}
 .case{color:var(--mut);margin:0 0 14px}
@@ -114,7 +231,7 @@ header .meta{color:var(--mut);font-size:15px;max-width:42ch}
 </style>
 <section id="mis" class="band">
  <div class="in">
-  <h2>Tiga misi: geser ambang sampai misi tercapai</h2>
+  <h2>Langkah 2 · Tiga misi: geser ambang sampai misi tercapai</h2>
   <p>Setiap misi mewakili keputusan nyata seorang kepala kamar mesin. Bacalah penjelasan yang muncul setelah misi tercapai.</p>
   <div class="grid" id="missions"></div>
  </div>
@@ -196,7 +313,8 @@ footer li{margin-bottom:6px}
   <div>
    <h3>Untuk dosen: alur pemakaian di kelas (±25 menit)</h3>
    <ol>
-    <li>Tampilkan halaman di proyektor pada ambang 0,50. Minta mahasiswa menebak arti tiap kotak matriks sebelum dijelaskan.</li>
+    <li>Mulai dari puzzle (Langkah 1): mahasiswa menempatkan istilah TP, FP, FN, TN (Level 1), lalu angkanya pada ambang 0,50 (Level 2).</li>
+    <li>Tampilkan simulator di proyektor pada ambang 0,50 dan cocokkan hasil puzzle dengan matriks.</li>
     <li>Mahasiswa (berpasangan) membuka halaman di laptop/HP dan menyelesaikan tiga misi. Minta mereka mencatat ambang, TP, FP, FN, TN, dan ketiga metrik untuk setiap misi.</li>
     <li>Diskusikan: ambang mana yang dipilih untuk kapal Anda, dan mengapa? Tutup dengan kuis.</li>
    </ol>
